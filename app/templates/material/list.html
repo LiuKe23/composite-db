@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}材料目录 · 复合材料数据库{% endblock %}
+{% block content %}<div class="page-heading"><div><p class="eyebrow">材料档案</p><h1>材料目录</h1><p class="muted">共 {{ total }} 条匹配记录</p></div><a class="button" href="{{ url_for('material.edit') }}">＋ 录入材料</a></div>
+<form class="filters panel" method="get">
+{% for name, label in [('material_type','材料类别'),('grade','牌号'),('fiber_model','纤维型号')] %}
+<label>{{ label }}<input name="{{ name }}" value="{{ filters[name] }}" placeholder="输入{{ label }}关键词" maxlength="100"></label>{% endfor %}
+<button type="submit">查询</button><a href="{{ url_for('material.index') }}">清空筛选</a></form>
+<div class="panel table-wrap"><table><caption class="sr-only">材料查询结果</caption><thead><tr><th>牌号 / 编号</th><th>材料类别</th><th>纤维型号</th><th>基体树脂</th><th>密度 <small>g/cm³</small></th><th>操作</th></tr></thead>
+<tbody>{% for m in materials %}<tr><td><a class="record" href="{{ url_for('material.detail', material_id=m.id) }}">{{ m.grade or '未填写' }}</a><small>#{{ m.id }}</small></td><td>{{ m.material_type or '—' }}</td><td>{{ m.fiber_model or '—' }}</td><td>{{ m.resin_type or '—' }}</td><td class="numeric">{{ m.density if m.density is not none else '—' }}</td><td><a href="{{ url_for('material.detail', material_id=m.id) }}">详情</a> · <a href="{{ url_for('material.edit', material_id=m.id) }}">修改</a></td></tr>
+{% else %}<tr><td colspan="6" class="empty"><h2>没有匹配的材料</h2><p>尝试减少筛选条件，或录入第一条材料记录。</p><a href="{{ url_for('material.edit') }}">录入材料 →</a></td></tr>{% endfor %}</tbody></table></div>
+<nav class="pagination" aria-label="分页">{% if page > 1 %}<a href="{{ url_for('material.index', page=page-1, **filters) }}">← 上一页</a>{% endif %}<span>第 {{ page }} / {{ pages }} 页 · 每页 20 条</span>{% if page < pages %}<a href="{{ url_for('material.index', page=page+1, **filters) }}">下一页 →</a>{% endif %}</nav>
+{% endblock %}

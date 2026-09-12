@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}{{ material.grade }} · 材料详情{% endblock %}
+{% block content %}<div class="page-heading"><div><p class="eyebrow">材料档案 / #{{ material.id }}</p><h1>{{ material.grade or '未填写牌号' }}</h1><p class="muted">{{ material.material_type or '未填写类别' }}</p></div><a class="button" href="{{ url_for('material.edit', material_id=material.id) }}">修改材料</a></div>
+<div class="panel"><dl class="details">{% for name, label, length in fields %}<div><dt>{{ label }}</dt><dd>{{ material|attr(name) if material|attr(name) is not none else '—' }}</dd></div>{% endfor %}<div><dt>创建时间</dt><dd>{{ material.created_at or '—' }}</dd></div><div><dt>更新时间</dt><dd>{{ material.updated_at or '—' }}</dd></div></dl></div>
+<div class="actions"><a href="{{ url_for('material.index') }}">← 返回目录</a></div>
+<details class="delete-panel"><summary>删除这条材料记录</summary><p>删除后无法在页面恢复。有关联工艺或试验工况的材料不能删除。</p><form method="post" action="{{ url_for('material.delete', material_id=material.id) }}" data-saving><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>我确认删除“{{ material.grade }}”</label><button class="danger" type="submit">确认删除</button></form></details>
+{% endblock %}

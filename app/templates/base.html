@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}复合材料数据库{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script defer src="{{ url_for('static', filename='js/app.js') }}"></script></head>
+<body><header class="topbar"><a class="brand" href="{{ url_for('home.index') }}"><span class="laminate" aria-hidden="true">▱<br>▱<br>▱</span><span>复合材料数据库<small>材料基础参数 · 本机演示</small></span></a>
+<nav aria-label="主导航"><a href="{{ url_for('home.index') }}">首页</a><a href="{{ url_for('material.index') }}">材料目录</a><a class="button" href="{{ url_for('material.edit') }}">录入材料</a></nav></header>
+<main>{% for category, message in get_flashed_messages(with_categories=true) %}<div role="status" class="notice {{ category }}">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}</main><footer>复合材料高低温性能数据库 / 材料管理 Demo <span>参数单位随字段标注</span></footer></body></html>
