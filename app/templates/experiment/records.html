@@ -1,0 +1,5 @@
+{% macro records(kind, rows, material_id) %}
+<div class="table-wrap"><table><thead><tr><th>记录</th><th>主要信息</th><th>操作</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>#{{ r.id }}</td><td>{% if kind == 'process' %}{{ r.process_type or '未填写工艺类型' }}{% elif kind == 'condition' %}{{ r.test_type or '未填写试验类型' }} · {{ r.test_temperature if r.test_temperature is not none else '—' }}℃ · {{ r.test_batch or '未填写批次' }}{% elif kind == 'property' %}{{ {'常温':'常温','高温':'高温','低温':'低温'}.get(r.temperature_type, r.temperature_type or '未填写温度类型') }} · {{ r.test_temperature if r.test_temperature is not none else '—' }}℃{% else %}{{ r.failure_mode or '未填写失效模式' }}{% endif %}</td><td><a href="{{ url_for('experiment.detail', material_id=material_id, kind=kind, record_id=r.id) }}">查看详情</a> · <a href="{{ url_for('experiment.edit', material_id=material_id, kind=kind, record_id=r.id) }}">修改</a></td></tr>
+{% else %}<tr><td colspan="3" class="muted">暂无记录，可通过上方按钮录入。</td></tr>{% endfor %}</tbody></table></div>
+{% endmacro %}

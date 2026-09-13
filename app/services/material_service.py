@@ -11,7 +11,7 @@ class MaterialService:
 
     def get_all_materials(self, page=1, per_page=20, **filters):
         query = self.db.query(Material)
-        for name in ('material_type', 'grade', 'fiber_model'):
+        for name in ('material_type', 'grade', 'fiber_type'):
             if filters.get(name):
                 query = query.filter(getattr(Material, name).contains(filters[name], autoescape=True))
         total = query.count()

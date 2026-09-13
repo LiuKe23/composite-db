@@ -52,7 +52,7 @@ class DemoTests(unittest.TestCase):
             return self.app.db_session.query(Material.id).order_by(Material.id.desc()).first()[0]
 
     def test_pages_and_crud_persist(self):
-        self.assertEqual(self.client.get('/').status_code, 200)
+        self.assertEqual(self.client.get('/').status_code, 302)
         mid = self.add(density='1.50', fiber_volume_fraction='100.00', remarks='<script>alert(1)</script>')
         response = self.client.get(f'/material/{mid}')
         self.assertIn('TEST-中文', response.get_data(as_text=True))
@@ -70,8 +70,8 @@ class DemoTests(unittest.TestCase):
 
     def test_numeric_validation_and_preserved_input(self):
         for name, value in [('density','0'),('density','-1'),('density','NaN'),
-                            ('density','Infinity'),('density','abc'),('density','1000'),
-                            ('density','1.001'),('fiber_volume_fraction','100.01'),
+                            ('density','Infinity'),('density','abc'),('density','10000'),
+                            ('density','1.00001'),('fiber_volume_fraction','100.01'),
                             ('fiber_volume_fraction','-0.01'),('tg_temperature','-1000')]:
             with self.subTest(name=name, value=value):
                 response = self.post('/material/new', material_type='CF', grade='KEEP-ME', **{name:value})
@@ -102,10 +102,10 @@ class DemoTests(unittest.TestCase):
     def test_filters_pagination_and_query_redirect(self):
         with self.app.app_context():
             for i in range(23):
-                self.app.db_session.add(Material(material_type='CF', grade=f'MATCH-{i:02}', fiber_model='T700'))
-            self.app.db_session.add(Material(material_type='GF', grade='OTHER', fiber_model='T300'))
+                self.app.db_session.add(Material(material_type='CF', grade=f'MATCH-{i:02}', fiber_type='T700'))
+            self.app.db_session.add(Material(material_type='GF', grade='OTHER', fiber_type='T300'))
             self.app.db_session.commit()
-        url = '/material/?material_type=CF&grade=MATCH&fiber_model=T700'
+        url = '/material/?material_type=CF&grade=MATCH&fiber_type=T700'
         page1 = self.client.get(url).get_data(as_text=True)
         self.assertIn('23 条', page1)
         self.assertIn('page=2', page1)
@@ -117,14 +117,14 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(self.client.get(url+'&page=99').status_code, 302)
         self.assertIn('没有匹配', self.client.get('/material/?grade=missing').get_data(as_text=True))
         self.assertIn('没有匹配', self.client.get('/material/?grade=%25').get_data(as_text=True))
-        response = self.client.get('/query/?grade=MATCH&fiber_model=T700')
-        self.assertEqual(response.location, '/material/?grade=MATCH&fiber_model=T700')
+        response = self.client.get('/query/?grade=MATCH&fiber_type=T700')
+        self.assertEqual(response.location, '/material/?grade=MATCH&fiber_type=T700')
 
     def test_related_records_block_deletion(self):
         for model in (FabricationProcess, TestCondition):
             mid = self.add()
             with self.app.app_context():
-                self.app.db_session.add(model(material_id=mid))
+                self.app.db_session.add(model(material_id=mid, **({'process_type':'热压'} if model == FabricationProcess else {'test_type':'拉伸', 'test_temperature':25, 'temperature_type':'常温'})))
                 self.app.db_session.commit()
             response = self.post(f'/material/{mid}/delete', confirm='yes')
             self.assertEqual(response.status_code, 302)

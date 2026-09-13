@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}{{ '修改材料' if editing else '录入材料' }} · 复合材料数据库{% endblock %}
-{% block content %}<p class="eyebrow">材料档案 / 参数录入</p><h1>{{ '修改材料' if editing else '录入材料' }}</h1><p class="muted">带 * 的字段必填。数值最多保留两位小数，未知参数可以留空。</p>
+{% block content %}<p class="eyebrow">材料档案 / 参数录入</p><h1>{{ '修改材料' if editing else '录入材料' }}</h1><p class="muted">带 * 的字段必填。数值按字段精度填写；厚度和密度最多四位小数，百分比与温度最多两位。未知参数可以留空。</p>
 {% if errors %}<div class="notice error" role="alert">{{ errors.get('_form', '有字段需要修正，请检查下方提示。') }}</div>{% endif %}
 <form method="post" class="panel editor" data-saving>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

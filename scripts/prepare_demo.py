@@ -40,32 +40,10 @@ def backup_database(engine):
 
 
 def prepare():
+    from scripts.align_schema import align
     engine = create_engine(settings.database_url, connect_args={'connect_timeout': 3})
     try:
-        existing = inspect(engine).get_table_names()
-        with engine.connect() as conn:
-            for table in existing:
-                quoted = '`' + table.replace('`', '``') + '`'
-                print(table, 'rows:', conn.execute(text('SELECT COUNT(*) FROM ' + quoted)).scalar())
-        widen = False
-        if 'materials' in existing:
-            column = next(c for c in inspect(engine).get_columns('materials')
-                          if c['name'] == 'fiber_volume_fraction')
-            kind = column['type']
-            if (getattr(kind, 'precision', None), getattr(kind, 'scale', None)) == (4, 2):
-                widen = True
-            elif (getattr(kind, 'precision', None), getattr(kind, 'scale', None)) != (5, 2):
-                raise RuntimeError('Unexpected fiber_volume_fraction schema; inspect manually before changing.')
-        missing = set(Base.metadata.tables) - set(existing)
-        if existing and (widen or missing):
-            backup_database(engine)
-        Base.metadata.create_all(engine)
-        if widen:
-            with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE materials MODIFY COLUMN fiber_volume_fraction "
-                                  "DECIMAL(5,2) NULL COMMENT '纤维体积含量(%)'"))
-            print('Updated materials.fiber_volume_fraction to DECIMAL(5,2).')
-        print('Schema ready. Existing rows preserved.')
+        align(engine, apply=True)
     finally:
         engine.dispose()
 

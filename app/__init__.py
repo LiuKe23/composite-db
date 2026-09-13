@@ -10,7 +10,7 @@ def create_app(config=None):
     app.config.update(SECRET_KEY=settings.SECRET_KEY or secrets.token_hex(32),
                       SQLALCHEMY_DATABASE_URI=settings.database_url,
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
-                      MAX_CONTENT_LENGTH=64 * 1024)
+                      MAX_CONTENT_LENGTH=11 * 1024 * 1024)
     app.config.update(config or {})
     options = {'pool_pre_ping': True, 'pool_recycle': 3600}
     if app.config['SQLALCHEMY_DATABASE_URI'].startswith('mysql'):
@@ -31,6 +31,8 @@ def create_app(config=None):
 
     @app.before_request
     def check_csrf():
+        if request.endpoint != 'excel.preview' and request.content_length and request.content_length > 64 * 1024:
+            abort(413)
         if request.method == 'POST':
             token = request.form.get('csrf_token', '')
             if not token or not token.isascii() or not secrets.compare_digest(token, session.get('csrf_token', '')):
@@ -47,14 +49,20 @@ def create_app(config=None):
     @app.errorhandler(400)
     @app.errorhandler(413)
     def http_error(error):
-        messages = {404: '没有找到这条材料记录或页面。', 413: '提交内容过大，请缩短备注。'}
+        messages = {404: '没有找到这条材料记录或页面。', 413: '提交内容过大。Excel 文件最多10 MB，普通表单请缩短内容。'}
         return render_template('error.html', title=f'请求未完成 · {error.code}',
                                message=messages.get(error.code, error.description)), error.code
 
     from app.routes.home import home_bp
     from app.routes.material import material_bp
     from app.routes.query import query_bp
+    from app.routes.experiment import experiment_bp
+    from app.routes.excel import excel_bp
+    from app.routes.analysis import analysis_bp
     app.register_blueprint(home_bp)
     app.register_blueprint(material_bp, url_prefix='/material')
     app.register_blueprint(query_bp, url_prefix='/query')
+    app.register_blueprint(experiment_bp, url_prefix='/material/<int:material_id>')
+    app.register_blueprint(excel_bp, url_prefix='/excel')
+    app.register_blueprint(analysis_bp, url_prefix='/analysis')
     return app

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}{{ title }} · 复合材料数据库{% endblock %}
+{% block content %}
+<p class="eyebrow">材料 #{{ material_id }}{% if material %} / {{ material.grade }}{% endif %}</p>
+<h1>{{ '修改' if editing else '录入' }}{{ title }}</h1>
+<p class="muted">带 * 的字段必填，未知参数留空。{% if condition %}关联工况 #{{ condition.id }}，试验温度 {{ condition.test_temperature }}℃。{% endif %}{% if kind == 'property' %}性能温度与试验工况保持一致，至少填写一项性能数值。温度类型：{{ condition.temperature_type if condition else "由工况继承" }}。{% endif %}{% if kind == 'damage' %}文件字段仅记录引用，不自动读取文件。失效模式填写：基体开裂、界面脱粘、层间分层、纤维屈曲/断裂；多项用中文分号分隔。{% endif %}</p>
+{% if errors %}{% for field in ['temperature_type', 'test_temperature'] %}{% if errors.get(field) and kind == 'property' %}<p class="notice error">{{ errors[field] }}</p>{% endif %}{% endfor %}<div class="notice error" role="alert">{{ errors.get('_form', '请修正下方字段。') }}</div>{% endif %}
+<form method="post" class="panel editor" data-saving><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="form-grid">{% for f in fields %}<div class="{{ 'wide' if f.type == 'textarea' else '' }}"><label for="{{ f.name }}">{{ f.label }}{{ ' *' if f.required else '' }}</label>
+{% if f.type in ['select','process'] %}<select id="{{ f.name }}" name="{{ f.name }}" {% if f.required %}required{% endif %}><option value="">请选择{{ '（可留空）' if not f.required else '' }}</option>
+{% if f.type == 'process' %}
+{% if errors.get('_form') and values.get(f.name) and not processes %}<option selected value="{{ values.get(f.name) }}">原选择 #{{ values.get(f.name) }}（重试时校验）</option>{% endif %}
+{% for p in processes %}<option value="{{ p.id }}" {% if values.get(f.name)|string == p.id|string %}selected{% endif %}>#{{ p.id }} {{ p.process_type }}</option>{% endfor %}
+{% else %}{% for value, label in f.choices %}<option value="{{ value }}" {% if values.get(f.name) == value %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}</select>
+{% elif f.type == 'textarea' %}<textarea id="{{ f.name }}" name="{{ f.name }}" rows="4" maxlength="{{ f.length }}">{{ values.get(f.name) or '' }}</textarea>
+{% else %}<input id="{{ f.name }}" name="{{ f.name }}" type="{{ 'date' if f.type == 'date' else 'text' }}" {% if f.type == 'number' %}inputmode="decimal"{% else %}maxlength="{{ f.length }}"{% endif %} value="{{ values.get(f.name) if values.get(f.name) is not none else '' }}" {% if f.required %}required{% endif %}>{% endif %}
+{% if errors.get(f.name) %}<p class="field-error" role="alert">{{ errors[f.name] }}</p>{% endif %}</div>{% endfor %}</div>
+<div class="actions"><button type="submit">保存{{ title }}</button><a href="{{ url_for('material.detail', material_id=material_id) }}">返回材料详情</a></div></form>{% endblock %}

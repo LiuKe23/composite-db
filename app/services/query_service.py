@@ -13,12 +13,12 @@ class QueryService:
     def __init__(self, db_session: Session):
         self.db = db_session
 
-    def search_materials(self, material_type=None, grade=None, fiber_model=None):
+    def search_materials(self, material_type=None, grade=None, fiber_type=None):
         """
         按条件查询材料
         :param material_type: 材料类别
         :param grade: 牌号
-        :param fiber_model: 纤维型号
+        :param fiber_type: 纤维类型
         :return: 材料列表
         """
         query = self.db.query(Material)
@@ -28,15 +28,15 @@ class QueryService:
             query = query.filter(Material.material_type.like(f'%{material_type}%'))
         if grade:
             query = query.filter(Material.grade.like(f'%{grade}%'))
-        if fiber_model:
-            query = query.filter(Material.fiber_model.like(f'%{fiber_model}%'))
+        if fiber_type:
+            query = query.filter(Material.fiber_type.like(f'%{fiber_type}%'))
 
         return query.order_by(Material.id.desc()).all()
 
     def search_mechanical_properties(self, temperature_type=None, min_temp=None, max_temp=None):
         """
         查询力学性能数据
-        :param temperature_type: 温度类型 (room/high/low)
+        :param temperature_type: 温度类型 （常温/高温/低温）
         :param min_temp: 最低温度
         :param max_temp: 最高温度
         :return: 力学性能列表

@@ -9,14 +9,14 @@ from app.models import Material
 
 MARKER = '演示用途，非实验实测'
 SAMPLES = [
-    ('DEMO-CF-001', '碳纤维复合材料', 'T300', '环氧树脂', '[0/90]s', '1.55', '120', '55'),
-    ('DEMO-CF-002', '碳纤维复合材料', 'T700', '环氧树脂', '[0/±45/90]s', '1.60', '150', '60'),
-    ('DEMO-CF-003', '碳纤维复合材料', 'T800', '双马来酰亚胺', '[0]8', '1.62', '220', '62'),
-    ('DEMO-GF-001', '玻璃纤维复合材料', 'E-glass', '环氧树脂', '[0/90]s', '1.95', '110', '50'),
-    ('DEMO-GF-002', '玻璃纤维复合材料', 'S-glass', '乙烯基酯', '[±45]s', '2.00', '100', '52'),
-    ('DEMO-AF-001', '芳纶纤维复合材料', 'Aramid-49', '环氧树脂', '[0/90]s', '1.35', '125', '55'),
-    ('DEMO-CF-004', '碳纤维复合材料', 'T700', 'PEEK', '[0/90]s', '1.58', '143', '58'),
-    ('DEMO-HY-001', '混杂纤维复合材料', 'T300/E-glass', '环氧树脂', '[C/G]s', '1.75', '120', '56'),
+    ('DEMO-CF-001', '碳纤维复合材料', '碳纤维', '环氧树脂', '[0/90]s', '1.55', '120', '55'),
+    ('DEMO-CF-002', '碳纤维复合材料', '碳纤维', '环氧树脂', '[0/±45/90]s', '1.60', '150', '60'),
+    ('DEMO-CF-003', '碳纤维复合材料', '碳纤维', '双马来酰亚胺', '[0]8', '1.62', '220', '62'),
+    ('DEMO-GF-001', '玻璃纤维复合材料', '玻璃纤维', '环氧树脂', '[0/90]s', '1.95', '110', '50'),
+    ('DEMO-GF-002', '玻璃纤维复合材料', '玻璃纤维', '乙烯基酯', '[±45]s', '2.00', '100', '52'),
+    ('DEMO-AF-001', '芳纶纤维复合材料', '芳纶纤维', '环氧树脂', '[0/90]s', '1.35', '125', '55'),
+    ('DEMO-CF-004', '碳纤维复合材料', '碳纤维', 'PEEK', '[0/90]s', '1.58', '143', '58'),
+    ('DEMO-HY-001', '混杂纤维复合材料', '碳纤维/玻璃纤维', '环氧树脂', '[C/G]s', '1.75', '120', '56'),
 ]
 
 
@@ -31,8 +31,8 @@ def seed(session):
         for grade, kind, fiber, resin, layup, density, tg, fraction in SAMPLES:
             if session.query(Material.id).filter_by(grade=grade).first():
                 continue
-            session.add(Material(grade=grade, material_type=kind, fiber_model=fiber,
-                                 resin_type=resin, layup_method=layup, density=density,
+            session.add(Material(grade=grade, material_type=kind, fiber_type=fiber,
+                                 matrix_system=resin, layup_scheme=layup, density=density,
                                  tg_temperature=tg, fiber_volume_fraction=fraction,
                                  supplier='演示供应商', remarks=MARKER))
             added += 1

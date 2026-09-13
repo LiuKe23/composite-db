@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="hero"><div><p class="eyebrow">材料档案 / MATERIAL RECORDS</p><h1>从一条材料记录开始。</h1><p class="lead">整理材料组成、铺层方式与基础参数，<br>让每次查询都有清晰的依据。</p><div class="actions"><a class="button" href="{{ url_for('material.index') }}">浏览材料目录 →</a><a href="{{ url_for('material.edit') }}">录入新材料</a></div></div>
-<aside class="specimen"><span class="eyebrow">记录内容</span><h2>组成 → 结构 → 参数</h2><dl><dt>组成</dt><dd>纤维型号 / 基体树脂</dd><dt>结构</dt><dd>铺层方式 / 纤维体积含量</dd><dt>参数</dt><dd>密度 / 玻璃化转变温度</dd></dl></aside></section>
-<section class="panel"><h2>本次演示</h2><p>支持材料录入、条件筛选、详情查看、修改和删除。工艺、试验工况、力学性能与损伤管理暂未开放。</p><p class="muted">示例材料均标注“演示用途，非实验实测”，不能作为工程选材依据。</p></section>
+<section class="hero"><div><p class="eyebrow">材料档案 / MATERIAL RECORDS</p><h1>从一条材料记录开始。</h1><p class="lead">整理材料组成、铺层方案与基础参数，<br>让每次查询都有清晰的依据。</p><div class="actions"><a class="button" href="{{ url_for('material.index') }}">浏览材料目录 →</a><a href="{{ url_for('material.edit') }}">录入新材料</a></div></div>
+<aside class="specimen"><span class="eyebrow">记录内容</span><h2>组成 → 结构 → 参数</h2><dl><dt>组成</dt><dd>纤维类型 / 基体体系</dd><dt>结构</dt><dd>铺层方案 / 纤维体积分数</dd><dt>参数</dt><dd>密度 / 玻璃化转变温度</dd></dl></aside></section>
+<section class="panel"><h2>从材料到试验结果</h2><p>进入材料详情，管理制备工艺与试验工况，再关联记录力学性能和损伤情况。支持录入、查看、修改与关联删除保护。</p><p class="muted">示例材料均标注“演示用途，非实验实测”，不能作为工程选材依据。</p></section>
 {% endblock %}

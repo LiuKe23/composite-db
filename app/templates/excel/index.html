@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Excel 导入导出 · 复合材料数据库{% endblock %}
+{% block content %}<p class="eyebrow">批量数据管理</p><h1>Excel 导入与导出</h1>
+<p class="lead">一份工作簿，保留材料到试验结果的完整关联。</p>
+{% if errors %}<div class="notice error" role="alert"><strong>校验未通过，本批次未写入。</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="form-grid"><section class="panel"><h2>准备工作簿</h2><p>五张数据表分别填写材料、工艺、工况、性能和损伤，通过编号关联。请保留表头与空白数据表。</p>
+<div class="actions"><a class="button" href="{{ url_for('excel.template') }}">下载空白模板</a><a href="{{ url_for('excel.export') }}">导出全部关联记录</a></div>
+<p class="muted">已有材料可先从材料详情导出，在工作簿中追加记录。已有 ID 和原内容保持不变；新增行的已有 ID 留空。</p></section>
+<section class="panel"><h2>上传并校验</h2><form method="post" enctype="multipart/form-data" action="{{ url_for('excel.preview') }}" data-saving>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="excel-file">选择 .xlsx 工作簿</label><input id="excel-file" type="file" name="file" accept=".xlsx" required>
+<p class="muted">最多 10 MB、五张表合计 5000 行。不接受公式、宏或外部链接。</p><button type="submit">校验并预览</button></form></section></div>
+<section class="panel chain-section"><h2>导入规则</h2><p>校验阶段不写入。确认后整批保存；任何一行有误则整批取消。已有记录只原样复用，不通过 Excel 覆盖；导出后若数据库记录有变化，需要重新导出。</p><p>旧版横向汇总表缺少具体工况温度，请补齐后转录到标准模板。导入预览保留 30 分钟，服务重启后失效。</p><p class="muted">导出包含所选材料的全部工艺、工况、性能和损伤，不受列表当前页限制；只导出筛选范围可从材料目录操作。</p></section>{% endblock %}

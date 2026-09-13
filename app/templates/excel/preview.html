@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}导入预览 · 复合材料数据库{% endblock %}
+{% block content %}<p class="eyebrow">批量数据管理 / 确认前预览</p><h1>确认导入</h1><p>{{ filename }}</p>
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<section class="panel">{% if summary %}<table><thead><tr><th>数据表</th><th>新增</th><th>原样复用</th></tr></thead><tbody>{% for row in summary %}<tr><td>{{ row.title }}</td><td>{{ row.new }}</td><td>{{ row.reused }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if sample %}<h2 class="chain-section">记录预览（前20行）</h2><div class="table-wrap"><table><thead><tr><th>数据表</th><th>编号</th><th>内容</th><th>操作</th></tr></thead><tbody>{% for r in sample %}<tr><td>{{ r.sheet }}</td><td>{{ r.key }}</td><td>{{ r.description }}</td><td>{{ r.action }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<p>当前尚未写入。确认时会再次检查关联与已有记录，已有数据不会被覆盖。</p><form method="post" action="{{ url_for('excel.confirm') }}" data-saving><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="token" value="{{ token }}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认导入本工作簿中的新增记录</label><div class="actions"><button type="submit">确认导入</button><a href="{{ url_for('excel.index') }}">返回重新上传</a></div></form></section>{% endblock %}

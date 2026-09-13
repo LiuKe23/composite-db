@@ -20,7 +20,7 @@ def index():
     if page is None or page < 1 or page > 1000000:
         page = 1
     filters = {name: request.args.get(name, '').strip()[:100]
-               for name in ('material_type', 'grade', 'fiber_model')}
+               for name in ('material_type', 'grade', 'fiber_type')}
     materials, total = service().get_all_materials(page=page, **filters)
     pages = max(1, (total + 19) // 20)
     if page > pages:
@@ -66,7 +66,11 @@ def edit(material_id=None):
 
 @material_bp.get('/<int:material_id>')
 def detail(material_id):
-    return render_template('material/detail.html', material=find_material(material_id), fields=FIELDS)
+    from app.services.experiment_service import KINDS, related_query
+    material = find_material(material_id)
+    related = {kind: related_query(current_app.db_session, kind, material_id).order_by(model.id.desc()).all()
+               for kind, (model, label) in KINDS.items()}
+    return render_template('material/detail.html', material=material, fields=FIELDS, related=related, kinds=KINDS)
 
 @material_bp.post('/<int:material_id>/delete')
 def delete(material_id):
