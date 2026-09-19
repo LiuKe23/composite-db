@@ -5,3 +5,6 @@ pydantic==2.5.3
 pydantic-settings==2.1.0
 python-dotenv==1.0.0
 openpyxl>=3.0.10,<4
+Pillow>=9.4,<13
+pypdf>=5,<7
+pypdfium2>=4,<6

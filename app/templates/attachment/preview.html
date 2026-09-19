@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}{{ attachment.label }}预览 · 复合材料数据库{% endblock %}
+{% block content %}<p class="eyebrow">{{ material.grade }} / 损伤 #{{ record.id }}</p><h1>{{ attachment.label }}预览</h1><p>{{ attachment.name }}</p>
+<div class="actions"><a class="button" href="{{ url_for('attachment.content',material_id=material_id,record_id=record.id,field=attachment.field) }}">下载原文件</a><a href="{{ url_for('experiment.detail',material_id=material_id,kind='damage',record_id=record.id) }}#attachments">返回损伤记录</a></div>
+<section class="panel chain-section">
+{% if attachment.field == 'site_image' %}<img class="attachment-image" src="{{ url_for('attachment.content',material_id=material_id,record_id=record.id,field=attachment.field,inline=1) }}" alt="{{ attachment.name }}">
+{% elif attachment.field == 'inspection_report' %}<nav class="actions" aria-label="报告翻页">{% if page>1 %}<a href="{{ url_for('attachment.preview',material_id=material_id,record_id=record.id,field=attachment.field,page=page-1) }}">上一页</a>{% endif %}<span>第 {{ page }} / {{ page_count }} 页</span>{% if page<page_count %}<a href="{{ url_for('attachment.preview',material_id=material_id,record_id=record.id,field=attachment.field,page=page+1) }}">下一页</a>{% endif %}</nav><p class="muted">报告按页预览；完整内容与原始清晰度请下载 PDF。</p><img class="attachment-image" src="{{ url_for('attachment.pdf_page',material_id=material_id,record_id=record.id,field=attachment.field,page_number=page) }}" alt="报告第 {{ page }} 页">
+{% else %}<p class="muted">共 {{ total }} 行，预览前 {{ rows|length }} 行。按原文件顺序显示，不计算或修改数值；完整数据请下载原文件。CSV 使用逗号或分号分列，TXT 使用制表符分列。</p>
+<div class="table-wrap"><table><tbody>{% for row in rows %}<tr><th scope="row">{{ loop.index }}</th>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+</section>{% endblock %}

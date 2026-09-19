@@ -77,6 +77,9 @@ def save_record(db, kind, record, data, condition=None):
 
 
 def delete_record(db, kind, record):
+    from app.services import attachment_service as files
+    owned_files = {f:getattr(record,f) for f in files.FIELDS} if kind=='damage' else {}
+    identifier = record.id
     try:
         if kind == 'process' and db.query(TestCondition.id).filter_by(process_id=record.id).first():
             raise ValueError('该工艺已被试验工况引用，不能删除。')
@@ -89,3 +92,5 @@ def delete_record(db, kind, record):
     except Exception:
         db.rollback()
         raise
+    for field, value in owned_files.items():
+        files.cleanup(value,identifier,field)

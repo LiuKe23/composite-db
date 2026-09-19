@@ -12,6 +12,7 @@ from sqlalchemy import Numeric, Date
 from app.models import Material
 from app.services.material_validation import FIELDS, validate_material
 from app.services.experiment_service import KINDS, fields_for, validate, related_query, inherit_temperature
+from app.services import attachment_service as files
 
 MAX_ROWS = 5000
 MAX_BYTES = 10 * 1024 * 1024
@@ -189,6 +190,10 @@ def build_plan(db, rows):
                         errors.append(f'{location}：已有 ID {identifier} 不存在。')
                 except ValueError:
                     errors.append(f'{location}：已有 ID 必须为正整数。')
+            if kind == 'damage':
+                for field in files.FIELDS:
+                    if not files.reference_allowed(data.get(field), existing, field):
+                        errors.append(f'{location}：上传附件引用只能随原有记录原样复用；新记录请导入后重新上传文件。')
             if kind == 'material':
                 grade = data.get('grade')
                 normalized_grade = grade.casefold() if grade else grade

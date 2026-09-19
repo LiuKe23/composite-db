@@ -2,6 +2,7 @@ from flask import Blueprint, current_app, request, render_template, abort, redir
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from app.models import Material, TestCondition, FabricationProcess, MechanicalProperty, DamageCharacterization
 from app.services.experiment_service import KINDS, fields_for, validate, related_query, save_record, delete_record, inherit_temperature
+from app.services import attachment_service as files
 
 experiment_bp = Blueprint('experiment', __name__)
 
@@ -16,8 +17,10 @@ def context(material_id, kind):
     return db, material
 
 
-def lookup(db, kind, material_id, record_id):
-    record = related_query(db, kind, material_id).filter(KINDS[kind][0].id == record_id).first()
+def lookup(db, kind, material_id, record_id, lock=False):
+    query = related_query(db, kind, material_id).filter(KINDS[kind][0].id == record_id)
+    if lock: query = query.with_for_update().populate_existing()
+    record = query.first()
     if record is None:
         abort(404)
     return record
@@ -34,7 +37,7 @@ def edit(material_id, kind, record_id=None):
     material = None
     try:
         db, material = context(material_id, kind)
-        record = lookup(db, kind, material_id, record_id) if record_id is not None else KINDS[kind][0]()
+        record = lookup(db, kind, material_id, record_id, lock=request.method=='POST' and kind=='damage') if record_id is not None else KINDS[kind][0]()
         if kind in ('property', 'damage'):
             condition_id = record.condition_id if record_id else request.args.get('condition_id', type=int)
             condition = db.query(TestCondition).filter_by(id=condition_id, material_id=material_id).first()
@@ -56,6 +59,15 @@ def edit(material_id, kind, record_id=None):
                 values['process_id'] = selected
         else:
             data, errors = validate(kind, request.form)
+            if kind == 'damage':
+                for field in files.FIELDS:
+                    current = getattr(record,field)
+                    if files.managed(current):
+                        if field in request.form and request.form[field] != current:
+                            errors[field] = '已上传附件请到损伤详情的附件区替换或移除。'
+                        data[field] = current
+                    elif not files.reference_allowed(data.get(field), record if record_id else None, field):
+                        errors[field] = '不能手动指定上传附件引用，请保存后通过附件区上传。'
             if kind == 'property':
                 inherit_temperature(condition, request.form, data, errors)
             if kind == 'condition' and data.get('process_id') is not None and 'process_id' not in errors:
@@ -78,7 +90,7 @@ def edit(material_id, kind, record_id=None):
     return render_template('experiment/form.html', material_id=material_id, material=material,
                            kind=kind, title=KINDS[kind][1], fields=fields, values=values,
                            errors=errors, editing=record_id is not None, condition=condition,
-                           processes=processes), status
+                           processes=processes, attachment_fields=files.FIELDS), status
 
 
 @experiment_bp.get('/<kind>/<int:record_id>')
@@ -96,13 +108,14 @@ def detail(material_id, kind, record_id):
             material_id=material_id, process_id=record.id).order_by(TestCondition.id.desc()).all()
     return render_template('experiment/detail.html', material=material, material_id=material_id,
                            kind=kind, title=KINDS[kind][1], record=record, fields=fields_for(kind),
-                           condition=condition, process=process, children=children, kinds=KINDS)
+                           condition=condition, process=process, children=children, kinds=KINDS,
+                           attachments=[files.info(record,f) for f in files.FIELDS] if kind=='damage' else [])
 
 
 @experiment_bp.post('/<kind>/<int:record_id>/delete')
 def delete(material_id, kind, record_id):
     db, material = context(material_id, kind)
-    record = lookup(db, kind, material_id, record_id)
+    record = lookup(db, kind, material_id, record_id, lock=kind=='damage')
     if request.form.get('confirm') != 'yes':
         abort(400, description='请先确认删除记录。')
     parent_id = record.condition_id if kind in ('property', 'damage') else None

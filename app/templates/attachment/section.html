@@ -1,0 +1,17 @@
+<section id="attachments" class="panel chain-section"><h2>试验附件</h2>
+<p class="muted">每类保存一个附件，单文件最多10 MB。替换前需确认；文件单独保存，Excel 只导出引用。</p>
+{% for a in attachments %}<article class="attachment-card"><h3>{{ a.label }}</h3>
+{% if a.available %}<p>{{ a.name }} <span class="muted">（{% if a.size<1024 %}{{ a.size }} B{% else %}{{ '%.1f'|format(a.size / 1024) }} KB{% endif %}）</span></p>
+<div class="actions"><a href="{{ url_for('attachment.preview',material_id=material_id,record_id=record.id,field=a.field) }}">预览</a><a href="{{ url_for('attachment.content',material_id=material_id,record_id=record.id,field=a.field) }}">下载</a></div>
+{% elif a.state == 'reference' %}<p>已记录文字引用：{{ a.reference }}</p><p class="muted">此文件尚未上传，上传后即可预览和下载。</p>
+{% elif a.state == 'missing' %}<p class="field-error">附件文件缺失，请重新上传。原引用：{{ a.reference }}</p>
+{% else %}<p class="muted">尚未上传。</p>{% endif %}
+<form method="post" enctype="multipart/form-data" action="{{ url_for('attachment.upload',material_id=material_id,record_id=record.id,field=a.field) }}" data-saving>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="expected" value="{{ a.reference }}">
+<label for="upload-{{ a.field }}">选择{{ a.label }}（{{ a.accept }}）</label><input type="file" id="upload-{{ a.field }}" name="file" accept="{{ a.accept }}" required>
+{% if a.reference %}<label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认替换当前{{ a.label }}</label>{% endif %}
+<button type="submit">{{ '替换' if a.reference else '上传' }}{{ a.label }}</button></form>
+{% if a.reference %}<details class="attachment-remove"><summary>移除{{ a.label }}</summary><form method="post" action="{{ url_for('attachment.delete',material_id=material_id,record_id=record.id,field=a.field) }}" data-saving>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="expected" value="{{ a.reference }}">
+<label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认移除；已上传文件将删除，文字引用不会删除外部文件。</label><button class="danger" type="submit">确认移除{{ a.label }}</button></form></details>{% endif %}
+</article>{% endfor %}</section>
