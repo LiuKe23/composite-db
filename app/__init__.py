@@ -82,6 +82,9 @@ def create_app(config=None):
     from app.routes.analysis import analysis_bp
     from app.routes.attachment import attachment_bp
     from app.routes.backup import backup_bp
+    from app.routes.intake import intake_bp
+    from app.services.intake_service import source_link
+    app.jinja_env.globals['source_link'] = source_link
     app.register_blueprint(home_bp)
     app.register_blueprint(material_bp, url_prefix='/material')
     app.register_blueprint(query_bp, url_prefix='/query')
@@ -90,4 +93,5 @@ def create_app(config=None):
     app.register_blueprint(analysis_bp, url_prefix='/analysis')
     app.register_blueprint(attachment_bp, url_prefix='/material/<int:material_id>/damage/<int:record_id>/attachments')
     app.register_blueprint(backup_bp, url_prefix='/backup')
+    app.register_blueprint(intake_bp, url_prefix='/intake')
     return app

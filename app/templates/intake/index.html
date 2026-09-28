@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}测试资料入库 · 复合材料数据库{% endblock %}
+{% block content %}<p class="eyebrow">来源核对与数据录入</p><h1>测试资料入库</h1>
+<p class="lead">先保留原报告与逐件结果，再核对材料、试验条件和数值，预览后写入数据库。</p>
+<div class="actions"><a href="{{ url_for('excel.index') }}">返回 Excel 导入导出</a></div>
+{% if problems %}<p class="notice error">{{ problems }} 份资料包无法读取，请检查本地资料文件。</p>{% endif %}
+{% for p in packages %}<section class="panel chain-section"><h2><a href="{{ url_for('intake.detail',key=p.source_sha256) }}">{{ p.title }}</a></h2><p>{{ p.records|length }} 条逐件记录 · {{ p.assets|length }} 张来源图片</p><p class="muted">{{ p.source_name }}</p></section>
+{% else %}<section class="panel"><p>暂无已整理的资料。使用项目 scripts/register_intake.py 注册经过人工整理的资料清单与原报告。登记资料不会写入五张业务表。</p></section>{% endfor %}
+<section class="panel chain-section"><h2>核对要求</h2><p>未知测试温度保持为空；处理温度不代替测试温度。静态最大载荷不放入低速冲击指标。来源图片按原报告分组保留，不自动归属于单根试样，也不自动判定失效模式。</p><p>资料包位于附件目录，会随联合备份保存。请先在材料目录建立真实材料记录，再选择对应材料入库。</p></section>{% endblock %}

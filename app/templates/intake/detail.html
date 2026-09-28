@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}{{ package.title }} · 资料核对{% endblock %}
+{% block content %}<p class="eyebrow"><a href="{{ url_for('intake.index') }}">测试资料入库</a></p><h1>{{ package.title }}</h1>
+<p>来源：{{ package.source_name }} · {{ package.records|length }} 条逐件记录 · 已导入 {{ imported|length }} 条</p>
+<div class="actions"><a class="button" href="{{ url_for('intake.report',key=package.source_sha256) }}">下载原报告</a></div>
+<p class="muted">资料登记不等于入库。每条记录需要核对材料与原始值；温度待核实的记录必须补齐温度及依据。统计行不作为独立试样。</p>
+<div class="table-wrap"><table><thead><tr><th>原试样编号</th><th>分组 / 章节</th><th>材料线索</th><th>状态</th><th>操作</th></tr></thead><tbody>
+{% for r in package.records %}<tr><td>{{ r.id }}</td><td>{{ r.group }}<br>{{ r.section }}</td><td>{{ r.material_hint }}</td><td>{{ '已导入' if r.id in imported else '温度待核实' if r.temperature_review else '待人工核对' }}</td><td><a href="{{ url_for('intake.review',key=package.source_sha256,identifier=r.id) }}">核对来源</a>{% if r.id in imported %} · <a href="{{ url_for('experiment.detail',material_id=imported[r.id].material_id,kind='condition',record_id=imported[r.id].id) }}">查看工况</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

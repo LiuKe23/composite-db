@@ -61,6 +61,8 @@ def related_query(db, kind, material_id):
 
 def save_record(db, kind, record, data, condition=None):
     try:
+        from app.services.intake_service import preserve_source
+        preserve_source(record.remarks, data)
         for field in fields_for(kind):
             setattr(record, field['name'], data.get(field['name']))
         if kind == 'property':
