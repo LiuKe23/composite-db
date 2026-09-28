@@ -49,5 +49,7 @@ data/uploads/*
 # Logs
 *.log
 data/backups/
+data/write.lock
+data/restored-*/
 data/mysql*/
 /nul

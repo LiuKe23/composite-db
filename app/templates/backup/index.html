@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}备份与恢复 · 复合材料数据库{% endblock %}
+{% block content %}
+<p class="eyebrow">数据保存与恢复</p><h1>数据库与附件联合备份</h1>
+<p class="lead">一次保存五张表、附件原件及元数据，保留编号与关联关系。</p>
+<div class="actions"><a href="{{ url_for('excel.index') }}">返回 Excel 导入导出</a></div>
+<section class="panel chain-section"><h2>创建备份</h2>
+<p>备份期间暂停其他页面的保存操作，查询仍可使用。请先停止导入脚本、数据库管理工具写入和附件目录修改。</p>
+<p>备份会检查文件摘要、附件引用、五表关系及温度一致性。记录引用的受管附件缺失时不会生成成功备份。外部文字路径只保存引用。</p>
+<form method="post" action="{{ url_for('backup.create') }}" data-saving>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label><input type="checkbox" name="confirm" value="yes" required> 已暂停外部写入，开始联合备份</label>
+<button type="submit">创建并校验备份</button></form>
+<p class="muted">单包解压总量最多 2 GB，结构化数据最多 128 MB。备份包含业务数据，请下载到受控的独立存储位置；同一磁盘上的副本不能防止磁盘损坏。</p></section>
+<section class="panel chain-section"><h2>已保存的备份</h2>
+<p class="muted">共 {{ total }} 个，显示最新 100 个。列表中的文件需要通过“校验”检查当前完整性。</p>
+{% if entries %}<div class="table-wrap"><table><thead><tr><th>文件名（UTC 时间）</th><th>大小</th><th>操作</th></tr></thead><tbody>
+{% for entry in entries %}<tr><td>{{ entry.name }}</td><td>{{ entry.size_mb }} MB</td><td>
+<a href="{{ url_for('backup.download', name=entry.name) }}">下载</a>
+<form method="post" action="{{ url_for('backup.verify', name=entry.name) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">校验</button></form>
+</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>还没有联合备份。</p>{% endif %}</section>
+<section class="panel chain-section"><h2>恢复流程</h2>
+<p>恢复使用项目 scripts/backup.py 命令，先校验，再写入新数据库和新的附件目录，检查通过后再切换配置。工具拒绝覆盖已有数据库；页面不执行覆盖恢复。</p>
+<p>备份与当前软件字段版本须一致。备份不包含数据库账户、环境配置或程序代码，请保留对应软件版本与部署配置。详细命令见项目 README 的“联合备份与恢复”。</p>
+<p class="muted">SHA-256 校验用于发现内容损坏，不是来源签名；只恢复可信来源的备份。</p></section>
+{% endblock %}

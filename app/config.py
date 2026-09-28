@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     DB_PASSWORD: str
     DB_NAME: str
     SECRET_KEY: str | None = None
+    ATTACHMENT_ROOT: str | None = None
+    BACKUP_ROOT: str | None = None
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[1] / '.env',
                                      env_file_encoding='utf-8')
 

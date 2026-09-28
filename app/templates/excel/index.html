@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% block title %}Excel 导入导出 · 复合材料数据库{% endblock %}
 {% block content %}<p class="eyebrow">批量数据管理</p><h1>Excel 导入与导出</h1>
 <p class="lead">一份工作簿，保留材料到试验结果的完整关联。</p>
+<div class="actions"><a href="{{ url_for('backup.index') }}">数据库与附件联合备份</a></div>
 {% if errors %}<div class="notice error" role="alert"><strong>校验未通过，本批次未写入。</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
 <div class="form-grid"><section class="panel"><h2>准备工作簿</h2><p>五张数据表分别填写材料、工艺、工况、性能和损伤，通过编号关联。请保留表头与空白数据表。</p>
 <div class="actions"><a class="button" href="{{ url_for('excel.template') }}">下载空白模板</a><a href="{{ url_for('excel.export') }}">导出全部关联记录</a></div>
