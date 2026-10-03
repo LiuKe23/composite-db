@@ -6,6 +6,7 @@ from pathlib import Path
 import socket
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 from scripts import delivery_windows as service
 
@@ -25,6 +26,50 @@ class DeliveryTests(unittest.TestCase):
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0));sock.listen()
             self.assertFalse(service.port_free(sock.getsockname()[1]))
+
+    def test_all_storage_locations_checked(self):
+        settings=SimpleNamespace(ATTACHMENT_ROOT=str(self.root/'attachments'), BACKUP_ROOT=str(self.root/'backups'))
+        with patch.object(service.shutil,'disk_usage',return_value=SimpleNamespace(free=512*1024**2)) as usage:
+            service.directories(settings)
+        self.assertEqual([c.args[0] for c in usage.call_args_list],
+                         [service.STATE,self.root/'attachments',self.root/'backups'])
+
+    def test_low_attachment_or_backup_space_refused(self):
+        settings=SimpleNamespace(ATTACHMENT_ROOT=str(self.root/'attachments'), BACKUP_ROOT=str(self.root/'backups'))
+        for index,label in ((1,'附件目录'),(2,'备份目录')):
+            values=[SimpleNamespace(free=1024**3) for _ in range(3)]
+            values[index]=SimpleNamespace(free=512*1024**2-1)
+            with self.subTest(label=label),patch.object(service.shutil,'disk_usage',side_effect=values):
+                with self.assertRaisesRegex(service.DeliveryError,label):service.directories(settings)
+
+    def test_disconnected_backup_disk_has_clear_error(self):
+        settings=SimpleNamespace(ATTACHMENT_ROOT=str(self.root/'attachments'), BACKUP_ROOT=str(self.root/'backups'))
+        values=[SimpleNamespace(free=1024**3),SimpleNamespace(free=1024**3),OSError('private disk detail')]
+        with patch.object(service.shutil,'disk_usage',side_effect=values):
+            with self.assertRaisesRegex(service.DeliveryError,'备份目录不可访问') as error:service.directories(settings)
+        self.assertNotIn('private disk detail',str(error.exception))
+
+    def test_missing_or_wrong_primary_key_refused(self):
+        from app.models import Base
+        inspector=MagicMock()
+        inspector.get_table_names.return_value=list(Base.metadata.tables)
+        for columns in ([],['material_type']):
+            with self.subTest(columns=columns),patch('sqlalchemy.inspect',return_value=inspector):
+                inspector.get_pk_constraint.return_value={'constrained_columns':columns}
+                with self.assertRaisesRegex(service.DeliveryError,'主键约束'):service.schema_ready(MagicMock())
+
+    def test_valid_primary_keys_allow_remaining_schema_checks(self):
+        from app.models import Base
+        inspector=MagicMock()
+        inspector.get_table_names.return_value=list(Base.metadata.tables)
+        inspector.get_pk_constraint.side_effect=lambda name:{'constrained_columns':[c.name for c in Base.metadata.tables[name].primary_key.columns]}
+        inspector.get_columns.side_effect=lambda name:[{'name':c.name,'type':c.type,'nullable':c.nullable} for c in Base.metadata.tables[name].columns]
+        inspector.get_foreign_keys.side_effect=lambda name:[{'constrained_columns':[f.parent.name for f in fk.elements],
+            'referred_table':fk.referred_table.name,'referred_columns':[f.column.name for f in fk.elements]}
+            for fk in Base.metadata.tables[name].foreign_key_constraints]
+        with patch('sqlalchemy.inspect',return_value=inspector),patch('scripts.align_schema.same_type',return_value=True):
+            service.schema_ready(MagicMock())
+        self.assertEqual(inspector.get_pk_constraint.call_count,5)
 
     def test_missing_config_has_no_driver_trace(self):
         with self.assertRaisesRegex(service.DeliveryError,'缺少'):

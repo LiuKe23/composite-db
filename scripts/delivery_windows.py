@@ -78,6 +78,9 @@ def schema_ready(engine):
     for table in Base.metadata.sorted_tables:
         if table.name not in existing:
             raise DeliveryError('缺少业务表，请先运行 Initialize；启动不会自动建表。')
+        primary = inspector.get_pk_constraint(table.name).get('constrained_columns') or []
+        if tuple(primary) != tuple(c.name for c in table.primary_key.columns):
+            raise DeliveryError('数据库主键约束不完整，请停止服务并由维护人员检查。')
         actual = {c['name']: c for c in inspector.get_columns(table.name)}
         if set(actual) != set(table.columns.keys()):
             raise DeliveryError('字段版本不一致，请停止服务并由维护人员检查。启动不会自动迁移。')
@@ -114,17 +117,17 @@ def check_database(require_schema=True):
 def directories(settings):
     paths = [STATE, Path(settings.ATTACHMENT_ROOT) if settings.ATTACHMENT_ROOT else ROOT/'data/uploads',
              Path(settings.BACKUP_ROOT) if settings.BACKUP_ROOT else ROOT/'data/backups']
-    for path in paths:
+    for label, path in zip(('运行目录', '附件目录', '备份目录'), paths):
         if not path.is_absolute():
             raise DeliveryError('自定义附件和备份目录必须使用绝对路径。')
         try:
             path.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryFile(dir=path) as f:
                 f.write(b'permission-check'); f.flush()
+            if shutil.disk_usage(path).free < 512 * 1024**2:
+                raise DeliveryError(f'{label}所在磁盘剩余空间不足 512 MB，请先释放空间。')
         except OSError:
-            raise DeliveryError('运行、附件或备份目录不可写，请检查目录权限。') from None
-    if shutil.disk_usage(STATE).free < 512 * 1024**2:
-        raise DeliveryError('项目磁盘剩余空间不足 512 MB，请先释放空间。')
+            raise DeliveryError(f'{label}不可访问或不可写，请检查磁盘连接及目录权限。') from None
 
 
 def port_free(port):
