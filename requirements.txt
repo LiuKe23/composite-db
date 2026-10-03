@@ -8,3 +8,5 @@ openpyxl>=3.0.10,<4
 Pillow>=9.4,<13
 pypdf>=5,<7
 pypdfium2>=4,<6
+psutil==5.9.0
+cryptography==46.0.3

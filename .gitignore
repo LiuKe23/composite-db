@@ -53,3 +53,7 @@ data/write.lock
 data/restored-*/
 data/mysql*/
 /nul
+/.venv/
+/data/runtime/
+/delivery-output/
+~$*

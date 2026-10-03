@@ -16,60 +16,25 @@
 - 性能分析页：19项指标、最多6种材料对比、温度及试验条件筛选、原始点追溯、辅助连线和 SVG 下载。
 - 损伤记录支持曲线文件、检测报告、现场图片的上传、预览、下载、替换和移除；暂未实现用户账户。
 
-## 启动
+## Windows 交付启动
 
-建议 Python 3.10+。在 PowerShell 中进入项目：
-
-```powershell
-Set-Location F:\claudecode-pro\composite-db
-$env:PYTHONIOENCODING = "utf-8"
-python -m pip install -r requirements.txt
-```
-
-首次克隆后，将 .env.example 复制为 .env 并填写本机数据库配置。已有 .env 时不要覆盖。项目根目录的 .env 配置 DB_HOST、DB_PORT、DB_USER、DB_PASSWORD、DB_NAME；不要将真实密码提交到版本库。配置从项目根目录读取，不受当前工作目录影响。可配置 SECRET_KEY 为随机长字符串；不配置时每次进程启动生成临时密钥，重启后旧表单需刷新。
-
-### 数据库
-
-先打开 Docker Desktop，等待引擎就绪。已有容器时：
+使用 Python 3.10 和 MySQL 8。完整步骤见 [Windows交付说明](docs/Windows交付说明.md)。在解压后的软件根目录打开 PowerShell：
 
 ```powershell
-docker ps -a --filter name=composite-mysql
-docker start composite-mysql
-python scripts/check_db.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Install
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Configure
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Database
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Initialize
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action DemoData
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Check
+powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Start
 ```
 
-当前机器使用已有 composite-mysql 容器、3307 端口和 composite-mysql-data 持久化卷。不要重建这个容器或删除其卷。
+首次安装需要网络，固定版本见 requirements.lock.txt。已有 MySQL 独立库时跳过 Database。Initialize 不迁移非空库；DemoData 为可选显式导入，新增材料均标记为非实验实测。普通使用只执行 Start；Status 查看状态，Stop 停止本项目服务。关闭终端后服务继续运行；Windows 重启后等待 Docker 就绪，再执行 Start。
 
-只有在没有同名容器、目标端口空闲，并准备创建全新实例时，才使用：
+应用只监听127.0.0.1，debug关闭。配置从项目根目录.env读取，不覆盖已有配置。默认附件和备份相对项目保存，不依赖开发电脑路径。端口冲突拒绝接管，Check和Start可同时指定-Port 5001。不要删除任何数据库卷。
 
-```powershell
-docker compose up -d --wait
-```
-
-新实例配置要求 DB_USER=root、DB_HOST=localhost，密码、端口和库名取自 .env；新数据卷为 composite-demo-mysql-data，与当前已有卷分开。不要使用 docker compose down -v 删除数据卷。
-
-### 检查表结构及示例数据
-
-```powershell
-python scripts/prepare_demo.py
-python scripts/seed_demo.py
-python scripts/seed_chain.py
-python run.py
-```
-
-访问 http://127.0.0.1:5000 。服务只监听本机，debug 关闭。终端按 Ctrl+C 停止服务；数据仍保存在 MySQL 卷中。
-
-prepare_demo.py 按最终字段字典创建缺失表并对齐现有表；执行前应停止应用。变更前自动备份全部表与数据到 data/backups/*.sql，同时保存明确的 DDL 计划。MySQL DDL 不能整批事务回滚，失败时应根据备份和计划检查状态。脚本重复执行不重复变更。
-
-只读预检：`python scripts/align_schema.py`；备份后执行：`python scripts/align_schema.py --apply`。迁移不增加业务表，不改变已有 ID 和父级关联；温度类别有冲突或缺失时停止，不按阈值猜测。CAI 数据归属不明确时停止，不擅自合并。备份是表结构与数据 SQL，不含账户、触发器和存储过程；恢复检查请使用独立空库。
-
-旧 scripts/init_db.py 仅负责创建缺失表，不能升级已有字段；本 Demo 应优先运行 prepare_demo.py。
-
-seed_demo.py 以固定 DEMO-* 牌号判断是否已存在：已有同牌号的任何记录都跳过，不修改其内容。导入不会在应用启动时自动执行；删除或改名后的样例在再次运行脚本时会补回对应固定牌号。
-
-seed_chain.py 额外新增一条 DEMO-CHAIN-001 材料及 1 条工艺、3 条工况、3 条性能和 1 条损伤记录。示例全部明确标注非实测；若该牌号已存在，整套导入直接跳过，不覆盖用户改动或补写下级记录。请串行执行示例导入脚本。
-
-
+字段迁移属于维护操作，应停止服务、备份并先审查 `scripts/align_schema.py` 的只读计划；不得放进日常启动流程。
 
 ## 演示流程
 
@@ -129,20 +94,14 @@ python -B scripts/test_mysql.py
 
 覆盖增删改查、重新创建应用后的持久化读取（MySQL）、中文及 HTML 转义、组合筛选和分页、空结果、数值边界和字段长度、CSRF、删除确认、关联删除保护、数据库失败回滚、重复导入与已有数据保留。
 
-## 本次验证记录（2026-09-12）
+## 交付验证 2026年10月2日
 
-- 现有 MySQL 8.0.46 恢复连接；原有五张表各 0 行，迁移前已备份。
-- 字段精度已调整，示例导入新增 8 条；再次导入新增 0 条。
-- SQLite 与独立 MySQL 测试库均通过 8 组自动化测试。
-- 浏览器连接实际业务库，完成中文临时记录的新增、筛选、详情、修改、刷新、100.00% 存储和删除；保留 8 条示例记录。
-
-内部演示项目。
-
-### 完整链路验证（2026-09-12）
-
-- 两套隔离数据库各通过 14 组测试，增加完整 CRUD、温度同步、跨材料拦截、数值日期边界、删除依赖、回滚和链路示例幂等测试。
-- 浏览器连接实际 MySQL 完成四类临时记录的录入、关联查看与顺序删除；保留原材料数据及独立链路演示。
-- 湿度迁移前已备份；图像和报告仍不支持上传。
+- 70项自动化测试分别在临时SQLite与独立MySQL测试库通过。
+- 实际联合恢复：五表18条记录、17个文件、3项受管附件、1份原报告、8张来源图片和40条核对页面验证通过，未覆盖业务库。
+- 独立目标完成初始化、重复示例导入、后台重复启停、端口冲突保护；重启服务后1009条临时材料仍在。
+- 性能采样：1009条材料，5端点各30次串行HTTP请求全部成功；P95为26.45～84.04ms，不代表并发能力。
+- 功能、安全负向用例和性能采样的范围见受控交付测试报告；未进行全面渗透、多人压力或长期稳定性认证。
+- 接收方电脑安装、电脑重启及独立操作演示仍须现场执行并签字。
 
 ## Excel 导入与导出
 
@@ -169,10 +128,6 @@ python -B scripts/test_mysql.py
 | POST | /excel/preview | multipart 上传 file，要求 CSRF |
 | POST | /excel/confirm | 校验后的 token、confirm=yes、CSRF |
 
-### Excel 验证（2026-09-13）
-
-- SQLite 与独立 MySQL 测试库各通过21组测试，覆盖完整导入、往返复用、追加性能、跨材料/编号/数值错误、确认前数据变化、会话隔离、过期、重复提交、写入回滚和导出文本公式转义。
-- 浏览器使用实际 MySQL 导出链路示例后上传，预览及确认成功；新增0条，复用9条，不改写原有数据。
 
 ## 性能图表与材料对比
 
@@ -188,7 +143,6 @@ python -B scripts/test_mysql.py
 
 GET /analysis/ 参数：metric、可重复的 material_id、min_temp、max_temp、temperature_type、test_type、test_standard、connect=1。download=svg 下载当前筛选结果；没有有效数据时返回空结果页面。
 
-性能分析新增6组测试；全套27组测试在 SQLite 和独立 MySQL 测试库通过，覆盖筛选、原始值和追溯、单点、缺失值、零值、重复温度、负值、指标单位、下载、非法参数、材料数量及记录数量上限。
 
 
 ## 标准体系字段对齐（4.1～4.5）
@@ -214,10 +168,9 @@ GET /analysis/ 参数：metric、可重复的 material_id、min_temp、max_temp�
 
 Excel 仍只携带引用，不包含文件内容。已上传引用只能随原记录原样复用，不能复制到新增记录；导入另一数据库时清空这些引用并重新上传。普通文字引用会显示“尚未上传”，不会自动访问本地或外部文件。
 
-安装依赖后重启应用：`python -m pip install -r requirements.txt`。附件功能不新增表，不需要数据库迁移。
+更新依赖使用 `manage.ps1 -Action Install`，再 Stop 和 Start。附件功能不新增表，不需要数据库迁移。
 - 页面和导入只使用最终字段名，无字段别名或模板兼容入口。Excel 需重新下载 v2 模板；已有导入预览在服务重启后失效。
 - 页面继承并锁定性能温度，Excel 留空自动继承，填写不一致报错。是否防二次冲击为是/否/未知，导出不会把否或未知丢失。
-- 31组测试在 SQLite 内存库与独立 MySQL 测试库通过，覆盖新增字段往返、温度同步、中文枚举、百分比、精度、编号、日期、关联与失败回滚。
 
 ## 联合备份与恢复
 
@@ -231,9 +184,9 @@ Excel 仍只携带引用，不包含文件内容。已上传引用只能随原�
 # 在项目根目录运行；使用 .env 中的数据库配置
 python scripts/backup.py create
 # 输出实际 ZIP 文件路径后，用该路径校验
-python scripts/backup.py verify "F:/claudecode-pro/composite-db/data/backups/实际备份文件名.zip"
+python scripts/backup.py verify "备份ZIP完整路径"
 # 恢复到尚不存在的新数据库和新目录；以下名称可自行替换
-python scripts/backup.py restore "F:/claudecode-pro/composite-db/data/backups/实际备份文件名.zip" --database composite_restore_20260920 --uploads "F:/claudecode-pro/composite-db/data/restored-20260920"
+python scripts/backup.py restore "备份ZIP完整路径" --database composite_restore_20260920 --uploads "目标电脑尚不存在的新附件目录完整路径"
 ```
 
 默认附件目录为 `data/uploads`，备份目录为 `data/backups`，可在 `.env` 设置绝对路径 `ATTACHMENT_ROOT` 和 `BACKUP_ROOT`；网页与命令默认使用同一配置。`create --uploads 路径 --output 路径` 仅覆盖本次命令的路径，使用前确认与运行服务一致。
@@ -251,7 +204,6 @@ python scripts/backup.py restore "F:/claudecode-pro/composite-db/data/backups/�
 
 受管附件的原件或元数据缺失、摘要不一致、引用归属错误时，备份失败并提示。普通文字附件引用仅保存文字，对应外部文件不在包内，成功时会显示数量提醒。附件目录中的孤立文件也保留，避免无意丢弃；不会擅自清理。备份内容含业务数据，默认不提交 Git，应复制到受控的独立存储位置并定期做恢复演练。本轮提供手动备份，不包含定时调度或多用户权限系统。
 
-验证记录（2026-09-20）：完整 50 项测试在独立 MySQL 测试库通过；SQLite 完整 48 项及后续新增备份用例通过。另从实际业务库创建联合备份，恢复到新建的独立 MySQL 测试库，逐字段核对五表共 18 条记录、7 个附件目录文件摘要，验证 3 个受管附件的预览和下载；演练结束仅清理本次创建的测试库和临时附件目录，未覆盖业务库。
 
 ## 测试报告资料核对与入库
 
