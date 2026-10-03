@@ -49,6 +49,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\manage.ps1 -Action Stop
 
 页面“备份与恢复”可以创建、校验和下载联合包。文件包含五表 JSON、附件、报告资料包与 SHA256 清单。资料包可能包含真实报告，请仅受控保存。定期另存到不同物理介质；本版本不自动调度。
 
+备份校验同时执行与表单一致的必填项、数值范围和失效模式规则。即使摘要正确，百分比越界、非正密度、低于绝对零度、空白必填项等也会被拒绝。提示包含表名、记录编号及问题字段；恢复在创建表和写入数据之前完成这些校验，不会替用户修正原值。旧备份如含不合规记录，应保留原包并核对来源，不要手工改摘要绕过校验。
+
 ```powershell
 .venv\Scripts\python.exe scripts\backup.py create
 .venv\Scripts\python.exe scripts\backup.py verify "备份ZIP完整路径"

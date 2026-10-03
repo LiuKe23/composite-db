@@ -1,5 +1,7 @@
 import os
 import unittest
+import tempfile
+from pathlib import Path
 from decimal import Decimal
 from unittest.mock import patch
 from sqlalchemy import create_engine, text
@@ -31,6 +33,11 @@ class DemoTests(unittest.TestCase):
         cls.engine.dispose()
 
     def setUp(self):
+        runtime=tempfile.TemporaryDirectory(prefix='composite-test-runtime-')
+        self.addCleanup(runtime.cleanup)
+        root=Path(runtime.name)
+        self.app.config.update(WRITE_LOCK_PATH=str(root/'write.lock'),
+                               ATTACHMENT_ROOT=str(root/'uploads'), BACKUP_ROOT=str(root/'backups'))
         self.app.db_session.remove()
         Base.metadata.drop_all(self.engine)
         Base.metadata.create_all(self.engine)

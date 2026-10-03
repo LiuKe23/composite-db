@@ -15,10 +15,12 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
+from types import SimpleNamespace
 from zipfile import ZipFile, ZIP_DEFLATED, BadZipFile
 from sqlalchemy import Boolean, Date, DateTime, Enum, Integer, Numeric, String, inspect, select, text
 from app.models import Base
 from app.services.attachment_service import FIELDS, REF
+from app.services.field_validation import describe, validate_columns
 
 MAX_TOTAL = 2 * 1024**3
 MAX_JSON = 128 * 1024**2
@@ -122,6 +124,16 @@ def decode_rows(data):
             identity = converted['id']
             if identity <= 0 or identity in ids:
                 raise BackupProblem('备份存在重复或非法编号。')
+            fields = [describe(c) for c in table.columns
+                      if c.name not in {'id', 'created_at', 'updated_at'} and not c.foreign_keys]
+            form = {c.name: ('是' if converted[c.name] else '否')
+                    if isinstance(c.type, Boolean) and converted[c.name] is not None
+                    else converted[c.name] for c in table.columns}
+            _, errors = validate_columns(SimpleNamespace(__table__=table), fields, form)
+            if errors:
+                field_name = next(iter(errors))
+                label = table.c[field_name].comment or field_name
+                raise BackupProblem(f'{table.name} 编号 {identity}：{label} {errors[field_name]}')
             ids.add(identity)
             result[table.name].append(converted)
     indexed = {name: {r['id']: r for r in rows} for name, rows in result.items()}

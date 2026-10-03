@@ -76,6 +76,49 @@ class BackupTests(AttachmentTests):
         bad=self.rewrite(archive,lambda files: files.update({'database.json':b'{}'}))
         with self.assertRaises(backup.BackupProblem):backup.verify_backup(bad)
 
+    def change_records(self, archive, mutate):
+        def rewrite(files):
+            data=json.loads(files['database.json']);mutate(data)
+            files['database.json']=backup.json_bytes(data)
+            manifest=json.loads(files['manifest.json'])
+            manifest['files']['database.json']={'size':len(files['database.json']),'sha256':backup.digest(files['database.json'])}
+            files['manifest.json']=backup.json_bytes(manifest)
+        return self.rewrite(archive,rewrite)
+
+    def test_business_invalid_values_rejected_even_with_correct_digest(self):
+        archive=self.snapshot()
+        cases=[('materials','density','0.0000'),('materials','fiber_volume_fraction','100.01'),
+               ('materials','grade','  '),('test_conditions','test_temperature','-273.16'),
+               ('test_conditions','humidity','-0.01'),('test_conditions','impact_energy','-1.0000'),
+               ('damage_characterization','failure_mode','非标准分类')]
+        for table,field,value in cases:
+            with self.subTest(field=field):
+                bad=self.change_records(archive,lambda data:data[table][0].update({field:value}))
+                with self.assertRaises(backup.BackupProblem):backup.verify_backup(bad)
+
+    def test_business_boundaries_and_false_boolean_preserved(self):
+        archive=self.snapshot()
+        def change(data):
+            data['materials'][0].update(fiber_volume_fraction='100.00',density='0.0001')
+            data['test_conditions'][0].update(test_temperature='-273.15',temperature_type='低温',
+                                            humidity='0.00',prevent_secondary_impact=False)
+        valid=self.change_records(archive,change)
+        _,rows=backup.verify_backup(valid)
+        self.assertEqual(str(rows['materials'][0]['fiber_volume_fraction']),'100.00')
+        self.assertIs(rows['test_conditions'][0]['prevent_secondary_impact'],False)
+
+    def test_business_invalid_backup_refused_before_creating_tables(self):
+        from sqlalchemy import inspect
+        bad=self.change_records(self.snapshot(),lambda data:data['materials'][0].update(density='-1.0000'))
+        with tempfile.TemporaryDirectory() as root:
+            engine=create_engine('sqlite:///'+str(Path(root)/'restore.db'))
+            target=Path(root)/'uploads'
+            try:
+                with self.assertRaises(backup.BackupProblem):backup.restore_backup(bad,engine,target)
+                self.assertEqual(inspect(engine).get_table_names(),[])
+                self.assertFalse(target.exists())
+            finally:engine.dispose()
+
     def test_traversal_and_unexpected_files_rejected(self):
         archive=self.snapshot()
         for name in ('../escape','uploads/../../escape','uploads/CON.txt','extra.sql'):
