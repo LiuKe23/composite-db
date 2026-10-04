@@ -13,7 +13,7 @@ except ModuleNotFoundError:
     from verify_delivery import verify, sha256_file
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='2026.10.03-rc2'
+VERSION='2026.10.04-rc3'
 
 
 def source_files(root):
@@ -23,7 +23,7 @@ def source_files(root):
                 yield p
     for name in ('README.md','requirements.txt','requirements.lock.txt','.env.example','manage.ps1','run.py','.gitignore'):
         yield root/name
-    for name in ('Windows交付说明.md','字段字典.md','测试资料包说明.md'):
+    for name in ('Windows交付说明.md','字段字典.md','测试资料包说明.md','交付版本清单.md'):
         yield root/'docs'/name
 
 
@@ -37,7 +37,7 @@ def build(documents, output):
         if p.is_file() and p.suffix in {'.json','.csv','.log'}:
             files['validation/'+p.name]=p
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-    manifest={'version':VERSION,'date':'2026-10-03','code_commit':commit,'baseline':'005192f',
+    manifest={'version':VERSION,'date':'2026-10-04','code_commit':commit,'baseline':'005192f',
               'status':'local verification complete; recipient acceptance pending',
               'distribution':'controlled local handover; no automatic GitHub publication',
               'excluded':['.env','database backups','original source report package','virtual environment','runtime state'],
